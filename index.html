@@ -282,25 +282,21 @@ footer{background:#fffaf2;color:#3a1027;text-align:center;border-top:1px solid #
     <ol class="hack">
       <li>Escribe tu nombre y correo cuando la página te lo pida.</li>
       <li>Elige tu marca.</li>
-      <li>Elige la <b>fecha en que se publicará</b> y anote <b>qué se celebra</b> ese día.</li>
+      <li>Elige la <b>fecha en que se publicará</b> y anota <b>el evento o lo que se celebra</b> ese día.</li>
       <li>Elige el <b>formato</b>: reel, carrusel, banner estático o animado, video o historia.</li>
       <li>Describe brevemente tu <b>propuesta</b>: cómo desarrollarás tu producto multimedia (la frase, la foto o la idea central).</li>
       <li>Indica <b>quién lo realiza</b>: tu propia marca o el Media Center.</li>
       <li>Si lo realiza el Media Center, al agregar la fecha completa la <b>Orden de servicio</b> (mínimo 8 días de anticipación).</li>
-      <li>Toca <b>Agregar a la matriz</b>. Tu registro queda con tu nombre y la fecha en que lo hizo.</li>
+      <li>¿Tienes más fechas? Toca <b>«+ Agregar otra fecha»</b> y repite los pasos; puedes cargar todo el trimestre de una vez.</li><li>Toca <b>«Enviar mis fechas a la matriz»</b>. Te llegará un correo con el resumen de las fechas que cargaste.</li>
     </ol></details>
   <form id="fForm">
     <div><span style="font-weight:600">Tu marca</span><div class="brandpick" id="bp"></div></div>
-    <label>Fecha en que se publicará o celebrará<input type="date" id="fDate" required min="2026-12-01" max="2027-08-31"></label>
-    <label>¿Qué se celebra ese día?<input id="fWhat" required placeholder="Ej. Nacimiento del P. Félix de Jesús Rougier"></label>
-    <label>¿Qué formato eliges?<select id="fFmt"><option>Reel</option><option>Carrusel</option><option>Banner estático</option><option>Banner animado</option><option>Video</option><option>Historia</option></select></label>
-    <label>Tu propuesta: describe brevemente cómo desarrollarás tu producto multimedia (frase, foto, idea)<textarea id="fPhrase" placeholder="Ej. Frase: «Hagan todo por amor y todo con el Espíritu Santo». Foto de las hermanas en oración."></textarea></label>
-    <fieldset style="border:0;padding:0;margin:0;display:grid;gap:8px"><legend style="font-weight:600;margin-bottom:6px">¿Quién lo realiza?</legend>
-      <label style="font-weight:500;display:flex;gap:10px;align-items:center"><input type="radio" name="who" value="Propia marca" checked style="min-height:auto;width:22px;height:22px">Lo realiza mi marca</label>
-      <label style="font-weight:500;display:flex;gap:10px;align-items:center"><input type="radio" name="who" value="Media Center" style="min-height:auto;width:22px;height:22px">Solicito el servicio al Media Center</label></fieldset>
-    <p class="note" id="svcNote" style="display:none">Al agregar la fecha, complete también la <b>Orden de servicio</b> de abajo: la fecha y la marca ya quedarán anotadas.</p>
+    <p style="margin:4px 0 0">Puedes cargar <b>varias fechas en una sola vez</b>: llena la primera y toca <b>«+ Agregar otra fecha»</b> para sumar las que necesites. Al final, envíalas todas juntas.</p>
+    <div id="fRows" style="display:grid;gap:14px"></div>
+    <button type="button" class="btn alt" id="fAdd" style="justify-self:start">+ Agregar otra fecha</button>
+    <p class="note" id="svcNote" style="display:none">Marcaste fechas que realizará el Media Center. Al enviar, completa también la <b>Orden de servicio</b> de abajo: la marca y las fechas ya quedarán anotadas.</p>
     <div id="fMsg" role="status"></div>
-    <button class="btn" type="submit">Agregar a la matriz</button>
+    <button class="btn" type="submit">Enviar mis fechas a la matriz</button>
   </form>
   <div class="entries" id="fList"></div>
   <p class="note">Cada registro se guarda en la matriz del ecosistema, con el nombre y el correo de quien lo dejó, y las solicitudes de servicio llegan directo al Media Center.</p>
@@ -579,16 +575,30 @@ document.querySelectorAll('input[name=who]').forEach(r=>r.addEventListener('chan
 const pre=[{b:"HES",d:"2026-12-12",w:"Nuestra Señora de Guadalupe",fm:"Banner estático",p:"Frase de la M. Ana María sobre la Virgen",r:"Media Center",by:"M. Mónica Ocampo",c:"#f7b733",ex:1},{b:"CES",d:"2026-12-12",w:"Solemnidad de N. Sra. de Guadalupe",fm:"Carrusel",p:"Fotos de los colegios en su fiesta",r:"Propia marca",by:"Paola Grisel",c:"#a9c1f0",ex:1}];
 const list=document.getElementById('fList'),msg=document.getElementById('fMsg');
 const draw=()=>{list.innerHTML=pre.slice().sort((a,b)=>a.d.localeCompare(b.d)).map(x=>`<div class="entry" style="background:${x.c}">${x.ex?'<span class="ex">Ejemplo</span>':''}<b>${esc(x.d)}</b> · ${esc(x.b)} · ${esc(x.w)} · ${esc(x.fm)}${x.p?` · ${esc(x.p)}`:''}<br><small>${x.r==='Media Center'?'✓ Solicitud al Media Center':'Lo realiza la propia marca'}${x.s?` (${esc(x.s)}${x.due?', para el '+esc(x.due):''})`:''} · Registró: ${esc(x.by)}</small></div>`).join('')};draw();
+const FMTS=['Reel','Carrusel','Banner estático','Banner animado','Video','Historia'];
+const fRows=document.getElementById('fRows');
+const addRow=()=>{const n=fRows.children.length+1;const d=document.createElement('div');d.className='card frow';d.style.cssText='display:grid;gap:10px;padding:16px';
+ d.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>Fecha ${n}</b>${n>1?'<button type="button" class="fdel" style="background:none;border:0;color:#c2410c;font-weight:700;cursor:pointer;min-height:44px">Quitar</button>':''}</div>
+ <label>Fecha en que se publicará o celebrará<input type="date" class="fd" required min="2026-09-01" max="2027-08-31"></label>
+ <label>Nombre del evento o qué se celebra<input class="fw" required placeholder="Ej. Retiro de Adviento para jóvenes"></label>
+ <label>Formato<select class="ff">${FMTS.map(x=>`<option>${x}</option>`).join('')}</select></label>
+ <label>Frase o propuesta (cómo lo desarrollarás)<textarea class="fp" placeholder="Ej. Frase: «Hagan todo por amor y todo con el Espíritu Santo». Foto de las hermanas en oración."></textarea></label>
+ <label>¿Quién lo realiza?<select class="fr"><option value="Propia marca">Lo realiza mi marca</option><option value="Media Center">Solicito el servicio al Media Center</option></select></label>`;
+ fRows.appendChild(d);d.querySelector('.fr').addEventListener('change',upd);const del=d.querySelector('.fdel');if(del)del.addEventListener('click',()=>{d.remove();ren();upd()});};
+const ren=()=>[...fRows.children].forEach((d,i)=>d.querySelector('b').textContent='Fecha '+(i+1));
+const upd=()=>{svcNote.style.display=[...fRows.querySelectorAll('.fr')].some(x=>x.value==='Media Center')?'block':'none'};
+addRow();document.getElementById('fAdd').addEventListener('click',()=>{addRow();fRows.lastElementChild.querySelector('.fd').focus()});
 document.getElementById('fForm').addEventListener('submit',e=>{e.preventDefault();if(!needWho(()=>e.target.requestSubmit()))return;
-  const r=document.querySelector('input[name=who]:checked').value;
-  const x={b:cur[0],c:cur[1],d:fDate.value,w:fWhat.value.trim(),fm:fFmt.value,p:fPhrase.value.trim(),r,by:who.n,s:'',due:''};if(!x.d||!x.w)return;
-  const same=pre.filter(y=>y.d===x.d&&y.b!==x.b);
-  const clash=same.find(y=>y.fm===x.fm||(x.p&&y.p&&y.p.toLowerCase()===x.p.toLowerCase()));
-  msg.className=clash?'warn':'ok';
-  if(clash){msg.textContent=`Ese día ${clash.b} ya registró un ${clash.fm.toLowerCase()} con esa propuesta. Elige otro formato o frase.`;return}
-  msg.textContent=(same.length?`Coincide con ${same.map(y=>y.b).join(', ')} con otro formato: perfecto. `:'')+(r==='Media Center'?'Fecha agregada. Ahora completa la Orden de servicio.':'Fecha agregada a la matriz.');
-  post({tipo:'matriz',fecha:x.d,marca:FULL[x.b]||x.b,que:x.w,formato:x.fm,propuesta:x.p,quien:r});
-  pre.push(x);draw();e.target.reset();svcNote.style.display='none';if(r==='Media Center'){const bi={HES:0,'VocaciónHES':1,CES:2,MOVEV:3,AES:4}[x.b];sBrand.selectedIndex=bi??0;sDet.value=`Para la fecha ${x.d} (${x.w}) · ${x.fm}. ${x.p}`;document.getElementById('servicio').scrollIntoView({behavior:'smooth'})}});
+  const rows=[...fRows.children].map(d=>({b:cur[0],c:cur[1],d:d.querySelector('.fd').value,w:d.querySelector('.fw').value.trim(),fm:d.querySelector('.ff').value,p:d.querySelector('.fp').value.trim(),r:d.querySelector('.fr').value,by:who.n,s:'',due:''}));
+  if(rows.some(x=>!x.d||!x.w)){msg.className='warn';msg.textContent='Revisa que cada fecha tenga día y nombre del evento.';return}
+  for(const [i,x] of rows.entries()){const same=pre.filter(y=>y.d===x.d&&y.b!==x.b);const clash=same.find(y=>y.fm===x.fm||(x.p&&y.p&&y.p.toLowerCase()===x.p.toLowerCase()));
+   if(clash){msg.className='warn';msg.textContent=`Fecha ${i+1}: ese día ${clash.b} ya registró un ${clash.fm.toLowerCase()}${clash.p&&x.p&&clash.p.toLowerCase()===x.p.toLowerCase()?' con esa frase':''}. Elige otro formato o frase.`;return}}
+  const mc=rows.filter(x=>x.r==='Media Center');
+  post({tipo:'matriz_lote',marca:FULL[cur[0]]||cur[0],eventos:rows.map(x=>({fecha:x.d,que:x.w,formato:x.fm,propuesta:x.p,quien:x.r}))});
+  rows.forEach(x=>pre.push(x));draw();
+  msg.className='ok';msg.textContent=(rows.length===1?'Tu fecha quedó cargada':'Tus '+rows.length+' fechas quedaron cargadas')+' en la matriz. Te llegará un correo con el resumen.'+(mc.length?' Ahora completa la Orden de servicio.':'');
+  fRows.innerHTML='';addRow();svcNote.style.display='none';
+  if(mc.length){const bi={HES:0,'VocaciónHES':1,CES:2,MOVEV:3,AES:4}[cur[0]];sBrand.selectedIndex=bi??0;sDet.value=mc.map(x=>`${x.d} · ${x.w} · ${x.fm}${x.p?'. '+x.p:''}`).join('\n');document.getElementById('servicio').scrollIntoView({behavior:'smooth'})}});
 document.querySelectorAll('form.simple').forEach(fm=>fm.addEventListener('submit',async e=>{e.preventDefault();if(!needWho(()=>e.target.requestSubmit()))return;const s=fm.querySelector('[role=status]');
  if(fm.dataset.kind==='stock'){const i=fm.querySelectorAll('input');await post({tipo:'stock',marca:fm.querySelector('select').value,evento:i[0].value,cantidad:i[1].value,comentario:fm.querySelector('textarea').value})}
   else if(fm.dataset.kind==='feedback'){const tx=fm.querySelectorAll('textarea');await post({tipo:'feedback',marca:fm.querySelector('select').value,ideas:tx[0].value,observaciones:tx[1].value,sugerencias:tx[2].value})}
